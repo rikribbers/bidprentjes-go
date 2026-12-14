@@ -432,11 +432,12 @@ func safeJoin(baseDir, entryName string) (string, error) {
 		return "", fmt.Errorf("failed to resolve archive entry path %q: %v", entryName, err)
 	}
 
-	rel, err := filepath.Rel(baseAbs, targetAbs)
-	if err != nil {
-		return "", fmt.Errorf("failed to verify archive entry path %q: %v", entryName, err)
+	// Enforce canonical containment: target must stay within baseAbs.
+	baseWithSep := baseAbs
+	if !strings.HasSuffix(baseWithSep, string(os.PathSeparator)) {
+		baseWithSep += string(os.PathSeparator)
 	}
-	if rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+	if targetAbs != baseAbs && !strings.HasPrefix(targetAbs, baseWithSep) {
 		return "", fmt.Errorf("invalid archive entry path: traversal detected: %q", entryName)
 	}
 
